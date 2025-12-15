@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>sinDar Money Manage</title>
+  <style>
+    :root{
+      --primary:#6a1b9a;
+      --secondary:#ab47bc;
+      --accent:#ffd54f;
+      --bg:#f3e5f5;
+      --card:#ffffff;
+      --danger:#e53935;
+      --success:#2e7d32;
+    }
+    body{
+      font-family: system-ui, Arial, sans-serif;
+      background:linear-gradient(180deg,#f3e5f5,#ede7f6);
+      margin:0;
+    }
+    header{
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      color:#fff;
+      padding:22px;
+      text-align:center;
+      border-bottom-left-radius:28px;
+      border-bottom-right-radius:28px;
+      box-shadow:0 6px 15px rgba(0,0,0,0.2);
+    }
+    .container{max-width:700px;margin:auto;padding:16px;}
+    .card{
+      background:var(--card);
+      padding:16px;
+      margin-bottom:16px;
+      border-radius:18px;
+      box-shadow:0 6px 18px rgba(0,0,0,0.12);
+      border-left:6px solid var(--secondary);
+    }
+    h3{margin-top:0;color:var(--primary);}
+    input,button{
+      width:100%;
+      padding:12px;
+      margin-top:8px;
+      border-radius:10px;
+      border:1px solid #ccc;
+      font-size:15px;
+    }
+    button{
+      background:linear-gradient(135deg,var(--primary),var(--secondary));
+      color:#fff;
+      border:none;
+      cursor:pointer;
+      font-weight:600;
+      transition:transform .1s, box-shadow .1s;
+    }
+    button:hover{transform:scale(1.02);box-shadow:0 4px 10px rgba(0,0,0,0.25);}
+    ul{list-style:none;padding:0;margin:0;}
+    li{
+      padding:10px;
+      margin-bottom:6px;
+      border-radius:10px;
+      background:#f8f0fb;
+      display:flex;
+      justify-content:space-between;
+      font-weight:500;
+    }
+    .total{font-size:18px;font-weight:bold;color:#000;}
+    .warn{color:var(--danger);font-weight:bold;}
+    .ok{color:var(--success);font-weight:bold;}
+    .badge{
+      display:inline-block;
+      background:var(--accent);
+      color:#000;
+      padding:3px 8px;
+      border-radius:8px;
+      font-size:12px;
+      margin-left:6px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2>💜 sinDar Money Manage</h2>
+  <p>ಖರ್ಚು • ಬಜೆಟ್ • EMI • ಉಳಿತಾಯ</p>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <h3>➕ ಖರ್ಚು ಸೇರಿಸಿ <span class="badge">Daily</span></h3>
+    <input id="desc" placeholder="ವಿವರಣೆ (Food, Rent…)" />
+    <input id="amount" type="number" placeholder="ಮೊತ್ತ ₹" />
+    <button onclick="addExpense()">ಖರ್ಚು ಸೇರಿಸಿ</button>
+  </div>
+
+  <div class="card">
+    <h3>📋 ಖರ್ಚುಗಳ ಪಟ್ಟಿ</h3>
+    <ul id="list"></ul>
+    <p class="total">ಒಟ್ಟು ಖರ್ಚು: ₹ <span id="total">0</span></p>
+  </div>
+
+  <div class="card">
+    <h3>📊 ಮಾಸಿಕ ಬಜೆಟ್</h3>
+    <input id="budget" type="number" placeholder="ನಿಮ್ಮ ಬಜೆಟ್ ₹" />
+    <button onclick="saveBudget()">ಬಜೆಟ್ ಉಳಿಸಿ</button>
+    <p id="budgetStatus"></p>
+  </div>
+
+  <div class="card">
+    <h3>🏦 EMI ಕ್ಯಾಲ್ಕುಲೇಟರ್</h3>
+    <input id="loan" type="number" placeholder="ಲೋನ್ ಮೊತ್ತ ₹" />
+    <input id="rate" type="number" placeholder="ವಾರ್ಷಿಕ ಬಡ್ಡಿ %" />
+    <input id="months" type="number" placeholder="ಅವಧಿ (ತಿಂಗಳು)" />
+    <button onclick="calcEMI()">EMI ಲೆಕ್ಕ ಹಾಕಿ</button>
+    <p id="emiResult"></p>
+  </div>
+
+  <div class="card">
+    <h3>💾 ಉಳಿತಾಯ ಪ್ಲ್ಯಾನ್</h3>
+    <input id="target" type="number" placeholder="ಗುರಿ ಮೊತ್ತ ₹" />
+    <input id="saveMonths" type="number" placeholder="ತಿಂಗಳು" />
+    <button onclick="calcSaving()">ಉಳಿತಾಯ ಲೆಕ್ಕ</button>
+    <p id="saveResult"></p>
+  </div>
+
+</div>
+
+<script>
+  let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+  let budget = Number(localStorage.getItem('budget')) || 0;
+
+  function addExpense(){
+    const desc = descInput.value;
+    const amount = Number(amountInput.value);
+    if(!desc || amount<=0) return alert('ಸರಿ ವಿವರ ಹಾಕಿ');
+    expenses.push({desc,amount});
+    localStorage.setItem('expenses',JSON.stringify(expenses));
+    descInput.value=''; amountInput.value='';
+    render();
+  }
+
+  function render(){
+    list.innerHTML=''; let total=0;
+    expenses.forEach(e=>{
+      const li=document.createElement('li');
+      li.innerHTML=`<span>${e.desc}</span><span>₹${e.amount}</span>`;
+      list.appendChild(li);
+      total+=e.amount;
+    });
+    totalSpan.textContent=total;
+    if(budget>0){
+      if(total>budget){
+        budgetStatus.textContent='⚠️ ಬಜೆಟ್ ಮೀರಿದೆ';
+        budgetStatus.className='warn';
+      } else {
+        budgetStatus.textContent='✅ ಬಜೆಟ್ ಒಳಗೆ ಇದೆ';
+        budgetStatus.className='ok';
+      }
+    }
+  }
+
+  function saveBudget(){
+    budget = Number(budgetInput.value);
+    localStorage.setItem('budget',budget);
+    render();
+  }
+
+  function calcEMI(){
+    const P=loan.value, R=rate.value/12/100, N=months.value;
+    if(P<=0||R<=0||N<=0) return;
+    const emi = (P*R*Math.pow(1+R,N))/(Math.pow(1+R,N)-1);
+    emiResult.textContent = `ಮಾಸಿಕ EMI: ₹ ${emi.toFixed(2)}`;
+  }
+
+  function calcSaving(){
+    const t=target.value, m=saveMonths.value;
+    if(t<=0||m<=0) return;
+    saveResult.textContent = `ಪ್ರತಿ ತಿಂಗಳು ಉಳಿಸಬೇಕಾದ ಮೊತ್ತ: ₹ ${(t/m).toFixed(2)}`;
+  }
+
+  const descInput = document.getElementById('desc');
+  const amountInput = document.getElementById('amount');
+  const list = document.getElementById('list');
+  const totalSpan = document.getElementById('total');
+  const budgetInput = document.getElementById('budget');
+  const budgetStatus = document.getElementById('budgetStatus');
+  const loan = document.getElementById('loan');
+  const rate = document.getElementById('rate');
+  const months = document.getElementById('months');
+  const emiResult = document.getElementById('emiResult');
+  const target = document.getElementById('target');
+  const saveMonths = document.getElementById('saveMonths');
+  const saveResult = document.getElementById('saveResult');
+
+  if(budget) budgetInput.value=budget;
+  render();
+</script>
+</body>
+</html>
